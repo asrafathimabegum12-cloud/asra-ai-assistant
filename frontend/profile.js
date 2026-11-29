@@ -1,4 +1,4 @@
-﻿const editProfileForm = document.getElementById('editProfileForm');
+const editProfileForm = document.getElementById('editProfileForm');
 
 if (editProfileForm) {
   const profileStatus = document.getElementById('profileStatus');
@@ -305,7 +305,7 @@ if (editProfileForm) {
 
     setStatus(resumeEditorStatus, 'Loading the current resume text...', 'info');
     try {
-      const response = await fetch(`http://127.0.0.1:8018/api/users/${encodeURIComponent(userId)}/resume`);
+      const response = await fetch(`${window.API_BASE}/api/users/${encodeURIComponent(userId)}/resume`);
       const result = await response.json().catch(() => ({}));
 
       if (!response.ok) {
@@ -353,7 +353,7 @@ if (editProfileForm) {
       const formData = new FormData();
       formData.append('resume_text', editedText);
 
-      const response = await fetch(`http://127.0.0.1:8018/api/users/${encodeURIComponent(userId)}/resume`, {
+      const response = await fetch(`${window.API_BASE}/api/users/${encodeURIComponent(userId)}/resume`, {
         method: 'POST',
         body: formData,
       });
@@ -399,16 +399,35 @@ if (editProfileForm) {
   }
 
   async function loadUserProfile() {
-    const userId = localStorage.getItem('user_id');
+    let userId = localStorage.getItem('user_id');
 
-    if (!userId) {
-      const message = 'No saved profile is selected. <a href="users.html">Choose an existing saved profile</a> to edit, or complete the profile setup first.';
-      console.error('Profile fetch diagnostic: missing localStorage.user_id');
-      setStatus(profileStatus, message, 'error', true);
-      return;
+    // A stale guest ID is not a real saved profile. Select an existing saved
+    // profile from the backend instead of repeatedly requesting guest-... .
+    if (!userId || userId.startsWith('guest')) {
+      try {
+        const listResponse = await fetch(`${window.API_BASE}/api/users`);
+        const listData = await listResponse.json().catch(() => ({}));
+        if (!listResponse.ok) {
+          throw new Error(listData.detail || 'Unable to retrieve saved profiles.');
+        }
+        const savedProfiles = Array.isArray(listData.profiles) ? listData.profiles : [];
+        if (savedProfiles.length > 0 && savedProfiles[0].user_id) {
+          userId = savedProfiles[0].user_id;
+          localStorage.setItem('user_id', userId);
+          localStorage.setItem('user_profile', JSON.stringify(savedProfiles[0]));
+        } else {
+          const message = 'No saved profiles were found in the connected database. Open Users to check your profiles, or complete profile setup.';
+          setStatus(profileStatus, message, 'error');
+          return;
+        }
+      } catch (error) {
+        setStatus(profileStatus, error.message || 'Unable to find a saved profile.', 'error');
+        console.error('Profile selection diagnostic:', error);
+        return;
+      }
     }
 
-    const profileUrl = `http://127.0.0.1:8018/api/users/${encodeURIComponent(userId)}`;
+    const profileUrl = `${window.API_BASE}/api/users/${encodeURIComponent(userId)}`;
 
     setStatus(profileStatus, 'Loading your saved profile...', 'info');
     saveProfileBtn.disabled = true;
@@ -489,7 +508,7 @@ if (editProfileForm) {
     setStatus(profileStatus, 'Saving your changes...', 'info');
 
     try {
-      const response = await fetch(`http://127.0.0.1:8018/api/users/${encodeURIComponent(userId)}`, {
+      const response = await fetch(`${window.API_BASE}/api/users/${encodeURIComponent(userId)}`, {
         method: 'PUT',
         body: formData,
       });
@@ -499,7 +518,7 @@ if (editProfileForm) {
       if (!response.ok) {
         console.error('Profile save diagnostic:', {
           userId,
-          url: `http://127.0.0.1:8018/api/users/${encodeURIComponent(userId)}`,
+          url: `${window.API_BASE}/api/users/${encodeURIComponent(userId)}`,
           status: response.status,
           statusText: response.statusText,
           responseBody: result && typeof result === 'object' ? { success: result.success, detail: result.detail, keys: Object.keys(result) } : result,

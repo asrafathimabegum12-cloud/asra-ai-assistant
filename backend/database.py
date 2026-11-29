@@ -1,12 +1,12 @@
 from __future__ import annotations
 
+import os
+
 from typing import Any
-from unittest import result
 
 from bson import ObjectId
-from docx import document
+import certifi
 from motor.motor_asyncio import AsyncIOMotorClient
-from pymongo import database
 from pymongo.errors import ServerSelectionTimeoutError
 
 from backend.config import MONGODB_DB_NAME, MONGODB_COLLECTION_NAME, MONGODB_URI
@@ -24,14 +24,25 @@ async def get_database():
         return _db
 
     try:
-        _client = AsyncIOMotorClient(MONGODB_URI, serverSelectionTimeoutMS=5000)
+        _client = AsyncIOMotorClient(
+            MONGODB_URI,
+            serverSelectionTimeoutMS=10000,
+            connectTimeoutMS=10000,
+            tlsCAFile=certifi.where(),
+            retryReads=True,
+        )
         _db = _client[MONGODB_DB_NAME]
         await _db.command("ping")
         return _db
     except Exception as exc:  # pragma: no cover - fallback for local development without MongoDB
+        if _client is not None:
+            _client.close()
         _client = None
         _db = None
-        print(f"[MongoDB] Connection failed: {exc}. Falling back to in-memory storage.")
+        print(f"[MongoDB] Connection failed: {type(exc).__name__}: {exc}.")
+        # Production must never report temporary memory as saved data.
+        if os.getenv("APP_ENV", "").strip().lower() == "production":
+            raise RuntimeError("MongoDB is unavailable; persistent storage is required in production.") from exc
         return None
 
 
@@ -91,6 +102,9 @@ async def store_study_task(user_id: str, task_data: dict[str, Any]) -> dict[str,
         document["_id"] = str(result.inserted_id)
         return document
     except Exception as exc:
+        # production database operation guard
+        if os.getenv("APP_ENV", "").strip().lower() == "production":
+            raise RuntimeError("MongoDB operation failed; refusing an in-memory fallback in production.") from exc
         print(f"[MongoDB] Study task save failed: {exc}")
         _in_memory_study_tasks.append(document)
         return document
@@ -111,6 +125,9 @@ async def update_study_task(user_id: str, task_id: str, updates: dict[str, Any])
             return None
         return await collection.find_one({"user_id": user_id, "task_id": task_id})
     except Exception as exc:
+        # production database operation guard
+        if os.getenv("APP_ENV", "").strip().lower() == "production":
+            raise RuntimeError("MongoDB operation failed; refusing an in-memory fallback in production.") from exc
         print(f"[MongoDB] Study task update failed: {exc}")
         return None
 
@@ -126,6 +143,9 @@ async def delete_study_task(user_id: str, task_id: str) -> bool:
         result = await collection.delete_one({"user_id": user_id, "task_id": task_id})
         return result.deleted_count > 0
     except Exception as exc:
+        # production database operation guard
+        if os.getenv("APP_ENV", "").strip().lower() == "production":
+            raise RuntimeError("MongoDB operation failed; refusing an in-memory fallback in production.") from exc
         print(f"[MongoDB] Study task delete failed: {exc}")
         return False
 
@@ -138,6 +158,9 @@ async def fetch_quiz_results(user_id: str) -> list[dict[str, Any]]:
     try:
         return [serialize_mongo_document(doc) async for doc in collection.find({"user_id": user_id}).sort("submitted_at", -1)]
     except Exception as exc:
+        # production database operation guard
+        if os.getenv("APP_ENV", "").strip().lower() == "production":
+            raise RuntimeError("MongoDB operation failed; refusing an in-memory fallback in production.") from exc
         print(f"[MongoDB] Quiz results read failed: {exc}")
         return [result for result in _in_memory_quiz_results if result.get("user_id") == user_id]
 
@@ -154,6 +177,9 @@ async def store_quiz_result(user_id: str, result_data: dict[str, Any]) -> dict[s
         document["_id"] = str(result.inserted_id)
         return document
     except Exception as exc:
+        # production database operation guard
+        if os.getenv("APP_ENV", "").strip().lower() == "production":
+            raise RuntimeError("MongoDB operation failed; refusing an in-memory fallback in production.") from exc
         print(f"[MongoDB] Quiz result save failed: {exc}")
         _in_memory_quiz_results.append(document)
         return document
@@ -167,6 +193,9 @@ async def fetch_interview_bank_progress(user_id: str) -> list[dict[str, Any]]:
     try:
         return [serialize_mongo_document(doc) async for doc in collection.find({"user_id": user_id})]
     except Exception as exc:
+        # production database operation guard
+        if os.getenv("APP_ENV", "").strip().lower() == "production":
+            raise RuntimeError("MongoDB operation failed; refusing an in-memory fallback in production.") from exc
         print(f"[MongoDB] Interview bank progress read failed: {exc}")
         return [entry for entry in _in_memory_interview_bank_progress if entry.get("user_id") == user_id]
 
@@ -190,6 +219,9 @@ async def upsert_interview_bank_progress(user_id: str, progress_data: dict[str, 
         )
         return document
     except Exception as exc:
+        # production database operation guard
+        if os.getenv("APP_ENV", "").strip().lower() == "production":
+            raise RuntimeError("MongoDB operation failed; refusing an in-memory fallback in production.") from exc
         print(f"[MongoDB] Interview bank progress save failed: {exc}")
         return document
 
@@ -202,6 +234,9 @@ async def fetch_roadmaps(user_id: str) -> list[dict[str, Any]]:
     try:
         return [serialize_mongo_document(doc) async for doc in collection.find({"user_id": user_id}).sort("updated_at", -1)]
     except Exception as exc:
+        # production database operation guard
+        if os.getenv("APP_ENV", "").strip().lower() == "production":
+            raise RuntimeError("MongoDB operation failed; refusing an in-memory fallback in production.") from exc
         print(f"[MongoDB] Roadmaps read failed: {exc}")
         return [roadmap for roadmap in _in_memory_roadmaps if roadmap.get("user_id") == user_id]
 
@@ -218,6 +253,9 @@ async def store_roadmap(user_id: str, roadmap_data: dict[str, Any]) -> dict[str,
         document["_id"] = str(result.inserted_id)
         return document
     except Exception as exc:
+        # production database operation guard
+        if os.getenv("APP_ENV", "").strip().lower() == "production":
+            raise RuntimeError("MongoDB operation failed; refusing an in-memory fallback in production.") from exc
         print(f"[MongoDB] Roadmap save failed: {exc}")
         _in_memory_roadmaps.append(document)
         return document
@@ -238,6 +276,9 @@ async def update_roadmap(user_id: str, roadmap_id: str, updates: dict[str, Any])
             return None
         return await collection.find_one({"user_id": user_id, "roadmap_id": roadmap_id})
     except Exception as exc:
+        # production database operation guard
+        if os.getenv("APP_ENV", "").strip().lower() == "production":
+            raise RuntimeError("MongoDB operation failed; refusing an in-memory fallback in production.") from exc
         print(f"[MongoDB] Roadmap update failed: {exc}")
         return None
 
@@ -250,6 +291,9 @@ async def fetch_notes(user_id: str) -> list[dict[str, Any]]:
     try:
         return [serialize_mongo_document(doc) async for doc in collection.find({"user_id": user_id}).sort("updated_at", -1)]
     except Exception as exc:
+        # production database operation guard
+        if os.getenv("APP_ENV", "").strip().lower() == "production":
+            raise RuntimeError("MongoDB operation failed; refusing an in-memory fallback in production.") from exc
         print(f"[MongoDB] Notes read failed: {exc}")
         return [note for note in _in_memory_notes if note.get("user_id") == user_id]
 
@@ -266,6 +310,9 @@ async def store_note(user_id: str, note_data: dict[str, Any]) -> dict[str, Any]:
         document["_id"] = str(result.inserted_id)
         return document
     except Exception as exc:
+        # production database operation guard
+        if os.getenv("APP_ENV", "").strip().lower() == "production":
+            raise RuntimeError("MongoDB operation failed; refusing an in-memory fallback in production.") from exc
         print(f"[MongoDB] Note save failed: {exc}")
         _in_memory_notes.append(document)
         return document
@@ -286,6 +333,9 @@ async def update_note(user_id: str, note_id: str, updates: dict[str, Any]) -> di
             return None
         return await collection.find_one({"user_id": user_id, "note_id": note_id})
     except Exception as exc:
+        # production database operation guard
+        if os.getenv("APP_ENV", "").strip().lower() == "production":
+            raise RuntimeError("MongoDB operation failed; refusing an in-memory fallback in production.") from exc
         print(f"[MongoDB] Note update failed: {exc}")
         return None
 
@@ -301,6 +351,9 @@ async def delete_note(user_id: str, note_id: str) -> bool:
         result = await collection.delete_one({"user_id": user_id, "note_id": note_id})
         return result.deleted_count > 0
     except Exception as exc:
+        # production database operation guard
+        if os.getenv("APP_ENV", "").strip().lower() == "production":
+            raise RuntimeError("MongoDB operation failed; refusing an in-memory fallback in production.") from exc
         print(f"[MongoDB] Note delete failed: {exc}")
         return False
 
@@ -313,6 +366,9 @@ async def fetch_achievements(user_id: str) -> list[dict[str, Any]]:
     try:
         return [serialize_mongo_document(doc) async for doc in collection.find({"user_id": user_id}).sort("awarded_at", -1)]
     except Exception as exc:
+        # production database operation guard
+        if os.getenv("APP_ENV", "").strip().lower() == "production":
+            raise RuntimeError("MongoDB operation failed; refusing an in-memory fallback in production.") from exc
         print(f"[MongoDB] Achievements read failed: {exc}")
         return [entry for entry in _in_memory_achievements if entry.get("user_id") == user_id]
 
@@ -335,6 +391,9 @@ async def store_achievement(user_id: str, achievement_data: dict[str, Any]) -> d
         document["_id"] = str(result.inserted_id)
         return document
     except Exception as exc:
+        # production database operation guard
+        if os.getenv("APP_ENV", "").strip().lower() == "production":
+            raise RuntimeError("MongoDB operation failed; refusing an in-memory fallback in production.") from exc
         print(f"[MongoDB] Achievement save failed: {exc}")
         return document
 
@@ -352,6 +411,9 @@ async def store_profile_document(document: dict[str, Any]) -> dict[str, Any]:
         document["_id"] = str(result.inserted_id)
         return document
     except ServerSelectionTimeoutError as exc:
+        # production database operation guard
+        if os.getenv("APP_ENV", "").strip().lower() == "production":
+            raise RuntimeError("MongoDB operation failed; refusing an in-memory fallback in production.") from exc
         print(f"[MongoDB] Write failed: {exc}. Falling back to in-memory storage.")
         _in_memory_profiles.append(document)
         return document
@@ -381,6 +443,12 @@ async def update_profile_document(user_id: str, updates: dict[str, Any]) -> dict
         return await fetch_profile_by_user_id(user_id)
 
     except ServerSelectionTimeoutError as exc:
+
+        # production database operation guard
+
+        if os.getenv("APP_ENV", "").strip().lower() == "production":
+
+            raise RuntimeError("MongoDB operation failed; refusing an in-memory fallback in production.") from exc
         print(f"[MongoDB] Update failed: {exc}")
         raise
 
@@ -397,6 +465,9 @@ async def fetch_all_profiles() -> list[dict[str, Any]]:
             documents.append(serialize_mongo_document(doc))
         return documents
     except ServerSelectionTimeoutError as exc:
+        # production database operation guard
+        if os.getenv("APP_ENV", "").strip().lower() == "production":
+            raise RuntimeError("MongoDB operation failed; refusing an in-memory fallback in production.") from exc
         print(f"[MongoDB] Read failed: {exc}. Falling back to in-memory storage.")
         return [serialize_mongo_document(doc) for doc in _in_memory_profiles]
 
@@ -413,6 +484,9 @@ async def fetch_profile_by_user_id(user_id: str) -> dict[str, Any] | None:
         document = await collection.find_one({"user_id": user_id})
         return serialize_mongo_document(document)
     except ServerSelectionTimeoutError as exc:
+        # production database operation guard
+        if os.getenv("APP_ENV", "").strip().lower() == "production":
+            raise RuntimeError("MongoDB operation failed; refusing an in-memory fallback in production.") from exc
         print(f"[MongoDB] Lookup failed: {exc}. Falling back to in-memory storage.")
         for doc in _in_memory_profiles:
             if doc.get("user_id") == user_id:
@@ -454,6 +528,9 @@ async def store_test_result(
         document["_id"] = str(result.inserted_id)
         return document
     except Exception as exc:
+        # production database operation guard
+        if os.getenv("APP_ENV", "").strip().lower() == "production":
+            raise RuntimeError("MongoDB operation failed; refusing an in-memory fallback in production.") from exc
         print(f"[MongoDB] Test result save failed: {exc}")
         _in_memory_test_results.append(document)
         return document
@@ -476,6 +553,9 @@ async def fetch_test_results(user_id: str) -> list[dict[str, Any]]:
         ).sort("submitted_at", 1)
         return [document async for document in cursor]
     except Exception as exc:
+        # production database operation guard
+        if os.getenv("APP_ENV", "").strip().lower() == "production":
+            raise RuntimeError("MongoDB operation failed; refusing an in-memory fallback in production.") from exc
         print(f"[MongoDB] Test history read failed: {exc}")
         return [
             result for result in _in_memory_test_results
@@ -510,6 +590,9 @@ async def store_chat_message(
         await database["chat_history"].insert_one(document)
         return document
     except Exception as exc:
+        # production database operation guard
+        if os.getenv("APP_ENV", "").strip().lower() == "production":
+            raise RuntimeError("MongoDB operation failed; refusing an in-memory fallback in production.") from exc
         print(f"[MongoDB] Chat save failed: {exc}")
         raise
 
@@ -532,6 +615,9 @@ async def fetch_chat_history(user_id: str) -> list[dict[str, Any]]:
 
         return [document async for document in cursor]
     except Exception as exc:
+        # production database operation guard
+        if os.getenv("APP_ENV", "").strip().lower() == "production":
+            raise RuntimeError("MongoDB operation failed; refusing an in-memory fallback in production.") from exc
         print(f"[MongoDB] Chat history read failed: {exc}")
         raise
 
@@ -569,6 +655,9 @@ async def store_interview_session(
         document["_id"] = str(result.inserted_id)
         return document
     except Exception as exc:
+        # production database operation guard
+        if os.getenv("APP_ENV", "").strip().lower() == "production":
+            raise RuntimeError("MongoDB operation failed; refusing an in-memory fallback in production.") from exc
         print(f"[MongoDB] Interview save failed: {exc}")
         raise
 
@@ -594,6 +683,9 @@ async def fetch_interview_sessions(
 
         return [session async for session in cursor]
     except Exception as exc:
+        # production database operation guard
+        if os.getenv("APP_ENV", "").strip().lower() == "production":
+            raise RuntimeError("MongoDB operation failed; refusing an in-memory fallback in production.") from exc
         print(f"[MongoDB] Interview history read failed: {exc}")
         raise
 
@@ -686,7 +778,3 @@ async def update_job_application_status(
         },
         {"_id": 0},
     )
-
-
-
-
