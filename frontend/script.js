@@ -210,7 +210,7 @@ if (form) {
       submitBtn.disabled = true;
       submitBtn.textContent = 'Submitting...';
 
-      const response = await fetch('http://localhost:8018/api/users/profile', {
+      const response = await fetch(`${window.API_BASE}/api/users/profile`, {
         method: 'POST',
         body: formData
       });
@@ -365,137 +365,56 @@ let subjectPieChartInstance = null;
 let subjectBarChartInstance = null;
 let progressLineChartInstance = null;
 
-function renderPerformanceCharts(data) {
-  if (typeof Chart === 'undefined') {
-    console.error('Chart.js is not loaded.');
-    return;
-  }
-
-  const summary = data.subject_summary || {};
-  const history = Array.isArray(data.history) ? data.history : [];
-
-  // 1. Count attempts for each subject
-  const subjectCounts = {};
-
-  history.forEach(attempt => {
-    const subject = attempt.subject || 'Other';
-    subjectCounts[subject] = (subjectCounts[subject] || 0) + 1;
-  });
-
-  // 2. Calculate subject-wise average scores
-  const subjects = Object.keys(summary);
-
-  const averageScores = subjects.map(subject =>
-    Number(summary[subject].average_score || 0)
-  );
-
-  // Destroy previous charts before refreshing
-  if (subjectPieChartInstance) subjectPieChartInstance.destroy();
-  if (subjectBarChartInstance) subjectBarChartInstance.destroy();
-  if (progressLineChartInstance) progressLineChartInstance.destroy();
-
-  // PIE CHART: Subject-wise test attempts
-  const pieCanvas = document.getElementById('subjectPieChart');
-
-  if (pieCanvas) {
-    subjectPieChartInstance = new Chart(pieCanvas, {
-      type: 'pie',
-      data: {
-        labels: Object.keys(subjectCounts),
-        datasets: [{
-          data: Object.values(subjectCounts)
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-          legend: {
-            position: 'bottom'
-          },
-          title: {
-            display: true,
-            text: 'Test Attempts by Subject'
-          }
-        }
-      }
-    });
-  }
-
-  // BAR CHART: Average score by subject
-  const barCanvas = document.getElementById('subjectBarChart');
-
-  if (barCanvas) {
-    subjectBarChartInstance = new Chart(barCanvas, {
-      type: 'bar',
-      data: {
-        labels: subjects,
-        datasets: [{
-          label: 'Average Score (%)',
-          data: averageScores,
-          borderWidth: 1
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        scales: {
-          y: {
-            beginAtZero: true,
-            max: 100
-          }
-        }
-      }
-    });
-  }
-
-  // LINE CHART: Score improvement across attempts
-  const lineCanvas = document.getElementById('progressLineChart');
-
-  if (lineCanvas) {
-    const orderedHistory = history.slice();
-
-    if (orderedHistory.length > 0 &&
-        orderedHistory.every(a => a.submitted_at)) {
-      orderedHistory.sort(
-        (a, b) => new Date(a.submitted_at) - new Date(b.submitted_at)
-      );
+function drawAsraBarChart(canvas, labels, values, maxValue = 100, horizontal = false) {
+  if (!canvas) return;
+  const width = Math.max(canvas.clientWidth || 320, 280);
+  const height = Math.max(canvas.clientHeight || 260, 220);
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = width * dpr; canvas.height = height * dpr;
+  const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, width, height);
+  const pad = { left: horizontal ? 105 : 38, right: 18, top: 18, bottom: horizontal ? 22 : 58 };
+  const plotW = width - pad.left - pad.right, plotH = height - pad.top - pad.bottom;
+  ctx.font = '12px Segoe UI'; ctx.fillStyle = '#aab2d2'; ctx.strokeStyle = 'rgba(148,163,184,.22)';
+  for (let i=0;i<=4;i++) { const y=pad.top+plotH*i/4; ctx.beginPath();ctx.moveTo(pad.left,y);ctx.lineTo(width-pad.right,y);ctx.stroke(); }
+  const count = Math.max(labels.length,1);
+  labels.forEach((label,i)=>{
+    const value=Math.max(0,Number(values[i]||0));
+    ctx.fillStyle='#aab2d2';
+    if(horizontal){
+      const rowH=plotH/count, barH=Math.min(24,rowH*.58), y=pad.top+i*rowH+(rowH-barH)/2;
+      ctx.textAlign='right';ctx.fillText(String(label).slice(0,15),pad.left-10,y+barH*.75);
+      ctx.fillStyle='rgba(118,85,245,.22)';ctx.fillRect(pad.left,y,plotW,barH);
+      ctx.fillStyle='#8b70ff';ctx.fillRect(pad.left,y,plotW*Math.min(value/maxValue,1),barH);
+      ctx.fillStyle='#eef0ff';ctx.textAlign='left';ctx.fillText(`${Math.round(value)}%`,Math.min(pad.left+plotW*Math.min(value/maxValue,1)+6,width-36),y+barH*.75);
+    } else {
+      const slot=plotW/count, barW=Math.min(42,slot*.56), barH=plotH*Math.min(value/maxValue,1), x=pad.left+i*slot+(slot-barW)/2, y=pad.top+plotH-barH;
+      ctx.fillStyle='rgba(118,85,245,.22)';ctx.fillRect(x,pad.top,barW,plotH);
+      ctx.fillStyle='#8b70ff';ctx.fillRect(x,y,barW,barH);
+      ctx.fillStyle='#eef0ff';ctx.textAlign='center';ctx.fillText(`${Math.round(value)}%`,x+barW/2,Math.max(12,y-6));
+      ctx.fillStyle='#aab2d2';ctx.fillText(String(label).slice(0,10),x+barW/2,height-22);
     }
-
-    const attemptLabels = orderedHistory.map((attempt, index) =>
-      attempt.submitted_at
-        ? new Date(attempt.submitted_at).toLocaleDateString()
-        : `Attempt ${index + 1}`
-    );
-
-    const scores = orderedHistory.map(attempt =>
-      Number(attempt.percentage || 0)
-    );
-
-    progressLineChartInstance = new Chart(lineCanvas, {
-      type: 'line',
-      data: {
-        labels: attemptLabels,
-        datasets: [{
-          label: 'Test Score (%)',
-          data: scores,
-          tension: 0.3,
-          fill: false,
-          borderWidth: 3
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        scales: {
-          y: {
-            beginAtZero: true,
-            max: 100
-          }
-        }
-      }
-    });
-  }
+  });
+}
+function drawAsraDonut(canvas, labels, values) {
+  if(!canvas)return;
+  const width=Math.max(canvas.clientWidth||320,280),height=Math.max(canvas.clientHeight||260,220),dpr=window.devicePixelRatio||1;
+  canvas.width=width*dpr;canvas.height=height*dpr;const ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);ctx.clearRect(0,0,width,height);
+  const total=values.reduce((a,b)=>a+Number(b||0),0), colors=['#7655f5','#9b83ff','#c4b5fd','#59658f','#d6d9ee'];
+  const cx=width*.5,cy=height*.43,r=Math.min(width*.25,height*.31);let angle=-Math.PI/2;
+  if(total===0){ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.strokeStyle='rgba(148,163,184,.25)';ctx.lineWidth=24;ctx.stroke();}
+  values.forEach((v,i)=>{if(!v)return;const next=angle+(Number(v)/total)*Math.PI*2;ctx.beginPath();ctx.arc(cx,cy,r,angle,next);ctx.strokeStyle=colors[i%colors.length];ctx.lineWidth=24;ctx.stroke();angle=next;});
+  ctx.fillStyle='#f4f5ff';ctx.font='bold 22px Segoe UI';ctx.textAlign='center';ctx.fillText(String(total),cx,cy+7);
+  const legendY=height-30;let x=14;ctx.font='11px Segoe UI';labels.forEach((label,i)=>{ctx.fillStyle=colors[i%colors.length];ctx.fillRect(x,legendY-8,8,8);ctx.fillStyle='#b9c0dc';const text=String(label).slice(0,12);ctx.fillText(text,x+12,legendY);x+=Math.min(95,ctx.measureText(text).width+28);});
+}
+function renderPerformanceCharts(data) {
+  const summary=data.subject_summary||{},history=Array.isArray(data.history)?data.history:[];
+  const counts={};history.forEach(a=>{const k=a.subject||'Other';counts[k]=(counts[k]||0)+1;});
+  const subjects=Object.keys(summary);
+  drawAsraDonut(document.getElementById('subjectPieChart'),Object.keys(counts),Object.values(counts));
+  drawAsraBarChart(document.getElementById('subjectBarChart'),subjects,subjects.map(s=>Number(summary[s].average_score||0)),100,true);
+  const ordered=history.slice().sort((a,b)=>new Date(a.submitted_at||0)-new Date(b.submitted_at||0));
+  drawAsraBarChart(document.getElementById('progressLineChart'),ordered.map((a,i)=>a.submitted_at?new Date(a.submitted_at).toLocaleDateString():`Try ${i+1}`),ordered.map(a=>Number(a.percentage||0)),100,false);
 }
 
 
@@ -503,7 +422,7 @@ function renderPerformanceCharts(data) {
     const userId = getOrCreateUserId();
 
     try {
-      const response = await fetch(`http://127.0.0.1:8018/api/tests/performance/${encodeURIComponent(userId)}`);
+      const response = await fetch(`${window.API_BASE}/api/tests/performance/${encodeURIComponent(userId)}`);
       if (!response.ok) {
         throw new Error('Unable to load performance data.');
       }
@@ -556,7 +475,7 @@ function renderPerformanceCharts(data) {
     setPracticeLoading(true);
 
     try {
-      const response = await fetch(`http://127.0.0.1:8018/api/tests/questions?subject=${encodeURIComponent(subject)}`);
+      const response = await fetch(`${window.API_BASE}/api/tests/questions?subject=${encodeURIComponent(subject)}`);
       if (!response.ok) {
         throw new Error('Failed to load test data.');
       }
@@ -588,7 +507,7 @@ function renderPerformanceCharts(data) {
 
   async function loadPracticeData() {
     try {
-      const response = await fetch('http://127.0.0.1:8018/api/tests/questions');
+      const response = await fetch(`${window.API_BASE}/api/tests/questions`);
       if (!response.ok) {
         throw new Error('Practice tests are unavailable.');
       }
@@ -635,7 +554,7 @@ function renderPerformanceCharts(data) {
     practiceElements.submitTestBtn.textContent = 'Submitting...';
 
     try {
-      const response = await fetch('http://127.0.0.1:8018/api/tests/submit', {
+      const response = await fetch(`${window.API_BASE}/api/tests/submit`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -708,7 +627,7 @@ async function hydrateChatThread(messagesRoot) {
 
   try {
     const response = await fetch(
-      `http://127.0.0.1:8018/api/chat/${encodeURIComponent(userId)}`
+      `${window.API_BASE}/api/chat/${encodeURIComponent(userId)}`
     );
 
     if (!response.ok) return;
@@ -787,7 +706,8 @@ if (chatToggle && chatWindow && chatClose && chatForm) {
 
     try {
       const userId = getCurrentUserId();
-      const response = await fetch('http://127.0.0.1:8018/api/chat', {
+      const apiBase = window.API_BASE || window.location.origin;
+const response = await fetch(`${apiBase}/api/chat`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -847,7 +767,7 @@ if (tutorPdfInput && tutorPdfUploadButton && tutorPdfStatus) {
 
     try {
       const response = await fetch(
-        'http://127.0.0.1:8018/api/tutor/upload-pdf',
+        `${window.API_BASE}/api/tutor/upload-pdf`,
         { method: 'POST', body: formData }
       );
 
@@ -908,7 +828,7 @@ if (aiChatForm && aiChatInput && aiChatMessages) {
     aiChatMessages.scrollTop = aiChatMessages.scrollHeight;
 
     try {
-      const response = await fetch('http://127.0.0.1:8018/api/chat', {
+      const response = await fetch(`${window.API_BASE}/api/chat`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
