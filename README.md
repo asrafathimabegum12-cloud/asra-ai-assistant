@@ -1,42 +1,52 @@
-# Asra's AI Assistant
+# 🤖 Asra's AI Assistant
 
-A full-stack career-learning assistant built with FastAPI, MongoDB, and a static HTML/CSS/JavaScript frontend.
+**An AI-Powered Career Guidance and Learning Platform**
 
-## Project structure
+Asra's AI Assistant is a full-stack web application designed to help students improve their technical skills, prepare for interviews, analyze resumes, and explore career opportunities.
 
-- `backend/` — FastAPI routes, MongoDB persistence, resume analysis, tutoring, tests, job tracking and learning features.
-- `frontend/` — profile setup, dashboard, AI tutor, practice tests, performance analytics, resume/ATS tools, jobs, interviews, planner, learning plans, notes and achievements.
-- `render.yaml` — Render web-service configuration.
+## ✨ Key Features
 
-## Local setup (Windows)
+- **AI Tutor** – Get assistance with learning and technical questions.
+- **Practice Tests** – Practice Python, SQL, Aptitude, and Data Science.
+- **Performance Tracker** – Monitor test results and learning progress.
+- **Resume Analyzer** – Analyze resumes and identify areas for improvement.
+- **ATS Analyzer** – Evaluate resumes for applicant tracking systems.
+- **Job Recommendations** – Explore suitable job opportunities.
+- **Mock Interviews** – Practice interview questions.
+- **Learning Plans** – Organize learning goals and study activities.
+- **Career Roadmap** – Explore career development paths.
+- **Profile Management** – Create and manage user profiles.
 
-1. Install Python 3.13.
-2. Open a terminal in the project folder and run:
+## 🛠️ Technologies Used
 
-   ```powershell
-   py -3.13 -m venv .venv
-   .venv\Scripts\activate
-   pip install -r requirements.txt
-   ```
+- **Frontend:** HTML, CSS, JavaScript
+- **Backend:** Python, FastAPI
+- **Database:** MongoDB
+- **AI Integration:** Google Gemini API
+- **Deployment:** Render
+- **Version Control:** Git and GitHub
 
-3. Copy `backend/.env.example` to `backend/.env` and enter your own MongoDB URI and Gemini API key. Never commit this file.
-4. Start the app by double-clicking `start_website.bat`.
-5. Open `http://localhost:5501/`. API documentation is at `http://127.0.0.1:8018/docs`.
+## 📁 Project Structure
 
-The shared `frontend/api-config.js` points local frontend pages to port 8018 and uses the same-origin API on Render. Local CORS also handles Chrome private-network preflight requests. The `/api/health` endpoint checks MongoDB availability and is used by Render health checks.
+- `backend/` – Backend application and API routes.
+- `frontend/` – User interface and frontend pages.
+- `docs/` – Detailed project documentation.
+- `requirements.txt` – Python dependencies.
+- `render.yaml` – Deployment configuration.
 
-## Render deployment
+## 🌐 Live Application
 
-The `render.yaml` file configures the FastAPI service. In the Render service environment, set:
+[Asra's AI Assistant](https://asra-ai-assistant.onrender.com/)
 
-- `MONGODB_URI` — your MongoDB Atlas connection string.
-- `MONGODB_DB_NAME` — defaults to `Asra_ai_assistant` in the blueprint.
-- `GEMINI_API_KEY` — your Gemini API key.
+## 📡 API Documentation
 
-The MongoDB driver and CA bundle are pinned/installed in `requirements.txt` for Python 3.13 compatibility and Atlas TLS verification. If `/api/health` reports `database: unavailable`, check the Render service logs and Atlas connection/network settings before relying on saved user data.
+[View API Documentation](https://asra-ai-assistant.onrender.com/docs)
 
-Do not put secrets in source files or commit `.env` files. The backend serves the frontend static files from the same Render origin.
+## 📖 Project Documentation
 
-## Security and uploaded files
+[View Detailed Project Documentation](docs/PROJECT_DOCUMENTATION.md)
 
-Resume uploads are private user data. The `backend/uploads/` directory is excluded from source control and deployment packages. Keep backups of user documents separately and securely.
+## 👩‍💻 Developer
+
+**Asra Fathima**
+
