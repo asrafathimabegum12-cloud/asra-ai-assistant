@@ -210,7 +210,7 @@ if (form) {
       submitBtn.disabled = true;
       submitBtn.textContent = 'Submitting...';
 
-      const response = await fetch(`${window.API_BASE}/api/users/profile`, {
+      const response = await fetch(`${window.API_BASE || window.location.origin}/api/users/profile`, {
         method: 'POST',
         body: formData
       });
@@ -422,7 +422,7 @@ function renderPerformanceCharts(data) {
     const userId = getOrCreateUserId();
 
     try {
-      const response = await fetch(`${window.API_BASE}/api/tests/performance/${encodeURIComponent(userId)}`);
+      const response = await fetch(`${window.API_BASE || window.location.origin}/api/tests/performance/${encodeURIComponent(userId)}`);
       if (!response.ok) {
         throw new Error('Unable to load performance data.');
       }
@@ -475,7 +475,7 @@ function renderPerformanceCharts(data) {
     setPracticeLoading(true);
 
     try {
-      const response = await fetch(`${window.API_BASE}/api/tests/questions?subject=${encodeURIComponent(subject)}`);
+      const response = await fetch(`${window.API_BASE || window.location.origin}/api/tests/questions?subject=${encodeURIComponent(subject)}`);
       if (!response.ok) {
         throw new Error('Failed to load test data.');
       }
@@ -555,7 +555,7 @@ const response = await fetch(`${apiBase}/api/tests/questions`);
     practiceElements.submitTestBtn.textContent = 'Submitting...';
 
     try {
-      const response = await fetch(`${window.API_BASE}/api/tests/submit`, {
+      const response = await fetch(`${window.API_BASE || window.location.origin}/api/tests/submit`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -628,7 +628,7 @@ async function hydrateChatThread(messagesRoot) {
 
   try {
     const response = await fetch(
-      `${window.API_BASE}/api/chat/${encodeURIComponent(userId)}`
+      `${window.API_BASE || window.location.origin}/api/chat/${encodeURIComponent(userId)}`
     );
 
     if (!response.ok) return;
@@ -768,7 +768,7 @@ if (tutorPdfInput && tutorPdfUploadButton && tutorPdfStatus) {
 
     try {
       const response = await fetch(
-        `${window.API_BASE}/api/tutor/upload-pdf`,
+        `${window.API_BASE || window.location.origin}/api/tutor/upload-pdf`,
         { method: 'POST', body: formData }
       );
 
