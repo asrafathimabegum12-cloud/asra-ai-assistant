@@ -1,9 +1,23 @@
-__pycache__/
+# Python
 .venv/
-.env
-*.pyc
-*.pyo
-*.db
-.DS_Store
 venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Secrets
+.env
 .env.*
+!.env.example
+backend/.env
+
+# User uploads and generated data
+backend/uploads/
+uploads/
+*.log
+
+# Local/editor files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

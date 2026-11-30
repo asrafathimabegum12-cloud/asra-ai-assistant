@@ -13,7 +13,7 @@ import httpx
 from pypdf import PdfReader
 from docx import Document
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -22,6 +22,7 @@ from pydantic import BaseModel, Field
 from backend.config import APP_NAME, CORS_ORIGINS
 
 from backend.database import (
+    get_database,
     fetch_all_profiles,
     fetch_profile_by_user_id,
     fetch_test_results,
@@ -68,9 +69,9 @@ GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
 OPENAI_API_BASE = os.getenv("OPENAI_API_BASE", "https://api.openai.com/v1")
 
-client = genai.Client(
-    api_key=GEMINI_API_KEY,
-    http_options={"timeout": 180000},
+client = (
+    genai.Client(api_key=GEMINI_API_KEY, http_options={"timeout": 180000})
+    if GEMINI_API_KEY else None
 )
 
 
@@ -93,6 +94,8 @@ def _is_retryable_gemini_error(exc: Exception) -> bool:
 
 
 def generate_gemini_reply(prompt: str) -> str:
+    if client is None:
+        raise RuntimeError("GEMINI_API_KEY is not configured.")
     try:
         response = client.models.generate_content(
             model="gemini-3-flash-preview",
@@ -611,15 +614,44 @@ def _build_job_recommendation(role: dict[str, Any], user_skills: list[str], pref
     return recommendation
 
 
+class PrivateNetworkCORSMiddleware(CORSMiddleware):
+    """Allow local development browsers to reach the loopback API safely."""
+
+    def preflight_response(self, request_headers):
+        response = super().preflight_response(request_headers)
+        if request_headers.get("access-control-request-private-network", "").lower() == "true":
+            response.headers["Access-Control-Allow-Private-Network"] = "true"
+        return response
+
+
 app = FastAPI(title=APP_NAME)
 
 app.add_middleware(
-    CORSMiddleware,
+    PrivateNetworkCORSMiddleware,
     allow_origins=CORS_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.get("/api/health")
+async def health_check():
+    """Deployment health check; reports persistence availability without exposing secrets."""
+    try:
+        database = await get_database()
+        if database is None:
+            return JSONResponse(
+                status_code=503,
+                content={"status": "degraded", "database": "unavailable"},
+            )
+        return {"status": "ok", "database": "connected"}
+    except Exception as exc:
+        print(f"[Health] Database check failed: {type(exc).__name__}: {exc}")
+        return JSONResponse(
+            status_code=503,
+            content={"status": "degraded", "database": "unavailable"},
+        )
 
 
 class JobRecommendationRequest(BaseModel):
@@ -1035,7 +1067,7 @@ async def download_user_resume(user_id: str, file_name: str | None = None):
 
 
 @app.post("/api/users/{user_id}/resume")
-async def save_user_resume_text(user_id: str, resume_text: Annotated[str | None, Form()] = None):
+async def save_user_resume_text(user_id: str, request: Request, resume_text: Annotated[str | None, Form()] = None):
     if resume_text is None or not resume_text.strip():
         raise HTTPException(status_code=400, detail="Resume text is required.")
 
@@ -1087,7 +1119,9 @@ async def save_user_resume_text(user_id: str, resume_text: Annotated[str | None,
         "success": True,
         "message": "Resume saved successfully.",
         "filename": output_name,
-        "download_url": f"http://127.0.0.1:8018/api/users/{user_id}/resume/download?file_name={output_name}",
+        "download_url": str(
+            request.url_for("download_user_resume", user_id=user_id).include_query_params(file_name=output_name)
+        ),
     }
 
 

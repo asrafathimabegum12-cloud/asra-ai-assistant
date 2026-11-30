@@ -12,7 +12,7 @@ async function loadTechnicalQuiz() {
   container.innerHTML = '<div class="empty-state">Loading quiz...</div>';
 
   try {
-    const data = await apiFetch(`${API_BASE}/api/technical-quiz/questions?subject=${encodeURIComponent(subject)}`);
+    const data = await apiFetch(`${window.API_BASE}/api/technical-quiz/questions?subject=${encodeURIComponent(subject)}`);
     const questions = data.questions || [];
     if (!questions.length) {
       container.innerHTML = '<div class="empty-state">No questions available for this subject.</div>';
@@ -69,7 +69,7 @@ async function loadTechnicalQuiz() {
             }
 
             try {
-              const response = await apiFetch(`${API_BASE}/api/technical-quiz/submit`, {
+              const response = await apiFetch(`${window.API_BASE}/api/technical-quiz/submit`, {
                 method: 'POST',
                 body: JSON.stringify({ user_id: userId, subject, answers }),
               });

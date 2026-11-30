@@ -1,7 +1,9 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
   <head>
+    <script src="api-config.js"></script>
     <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Dashboard | Asra's AI Assistant</title>
     <link rel="stylesheet" href="styles.css" />
@@ -162,26 +164,36 @@
         </section>
       </main>
     </div>
-    
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
       const userLabel = document.getElementById('profileSummaryName');
       if (userLabel) {
-        const userId = localStorage.getItem('user_id');
-        userLabel.textContent = userId ? userId : 'Guest learner';
+        let userId = localStorage.getItem('user_id');
+        if (!userId) { userId = `guest-${crypto.randomUUID()}`; localStorage.setItem('user_id', userId); }
+        userLabel.textContent = userId === 'demo-user' ? 'Guest learner' : userId;
       }
       
-      const API_BASE = window.location.origin;
+      
 
+      function drawDashboardBars(canvas, labels, values, maxValue, horizontal) {
+        if (!canvas) return;
+        const w=Math.max(canvas.clientWidth||300,260),h=Math.max(canvas.clientHeight||250,220),d=window.devicePixelRatio||1;
+        canvas.width=w*d;canvas.height=h*d;const c=canvas.getContext('2d');c.scale(d,d);c.clearRect(0,0,w,h);
+        const left=horizontal?100:30,top=15,bottom=horizontal?15:55,pw=w-left-15,ph=h-top-bottom,n=Math.max(labels.length,1);
+        c.font='12px Segoe UI';c.fillStyle='#aab2d2';c.strokeStyle='rgba(148,163,184,.2)';
+        for(let i=0;i<=4;i++){let y=top+ph*i/4;c.beginPath();c.moveTo(left,y);c.lineTo(w-12,y);c.stroke();}
+        labels.forEach((label,i)=>{let v=Math.max(0,Number(values[i]||0));if(horizontal){let rh=ph/n,bh=Math.min(22,rh*.58),y=top+i*rh+(rh-bh)/2;c.textAlign='right';c.fillStyle='#aab2d2';c.fillText(String(label).slice(0,13),left-8,y+bh*.8);c.fillStyle='rgba(118,85,245,.22)';c.fillRect(left,y,pw,bh);c.fillStyle='#8b70ff';c.fillRect(left,y,pw*Math.min(v/maxValue,1),bh);c.fillStyle='#fff';c.textAlign='left';c.fillText(`${Math.round(v)}%`,Math.min(left+pw*Math.min(v/maxValue,1)+5,w-36),y+bh*.8);}else{let slot=pw/n,bw=Math.min(38,slot*.55),bh=ph*Math.min(v/maxValue,1),x=left+i*slot+(slot-bw)/2,y=top+ph-bh;c.fillStyle='rgba(118,85,245,.2)';c.fillRect(x,top,bw,ph);c.fillStyle='#8b70ff';c.fillRect(x,y,bw,bh);c.fillStyle='#f4f5ff';c.textAlign='center';c.fillText(String(v),x+bw/2,Math.max(12,y-5));c.fillStyle='#aab2d2';c.fillText(String(label).slice(0,9),x+bw/2,h-20);}});
+      }
+      function drawDashboardDonut(canvas, labels, values) {
+        if(!canvas)return;const w=Math.max(canvas.clientWidth||300,260),h=Math.max(canvas.clientHeight||250,220),d=window.devicePixelRatio||1;canvas.width=w*d;canvas.height=h*d;const c=canvas.getContext('2d');c.scale(d,d);c.clearRect(0,0,w,h);const total=values.reduce((a,b)=>a+Number(b||0),0),colors=['#7655f5','#9b83ff','#c4b5fd','#59658f','#d6d9ee'],cx=w/2,cy=h*.42,r=Math.min(w*.25,h*.3);let a=-Math.PI/2;if(!total){c.beginPath();c.arc(cx,cy,r,0,Math.PI*2);c.strokeStyle='rgba(148,163,184,.25)';c.lineWidth=24;c.stroke();}values.forEach((v,i)=>{if(!v)return;let n=a+v/total*Math.PI*2;c.beginPath();c.arc(cx,cy,r,a,n);c.strokeStyle=colors[i%colors.length];c.lineWidth=24;c.stroke();a=n;});c.fillStyle='#f4f5ff';c.font='bold 22px Segoe UI';c.textAlign='center';c.fillText(total,cx,cy+7);let x=12;c.font='11px Segoe UI';labels.forEach((l,i)=>{c.fillStyle=colors[i%colors.length];c.fillRect(x,h-26,8,8);c.fillStyle='#b9c0dc';let t=String(l).slice(0,10);c.fillText(t,x+12,h-18);x+=Math.min(85,c.measureText(t).width+28);});
+      }
       async function loadCareerProgress() {
-        const userId = localStorage.getItem('user_id');
-        if (!userId) return;
+        const userId = localStorage.getItem('user_id') || 'guest-learner';
 
         try {
           const [appResponse, testResponse, interviewResponse] = await Promise.all([
-            fetch(`${API_BASE}/api/job-applications/${encodeURIComponent(userId)}`),
-            fetch(`${API_BASE}/api/tests/performance/${encodeURIComponent(userId)}`),
-            fetch(`${API_BASE}/api/interviews/${encodeURIComponent(userId)}`)
+            fetch(`${window.API_BASE}/api/job-applications/${encodeURIComponent(userId)}`),
+            fetch(`${window.API_BASE}/api/tests/performance/${encodeURIComponent(userId)}`),
+            fetch(`${window.API_BASE}/api/interviews/${encodeURIComponent(userId)}`)
           ]);
 
           if (!appResponse.ok || !testResponse.ok || !interviewResponse.ok) {
@@ -204,50 +216,17 @@
 
           const statuses = ['Interested', 'Applied', 'Interview', 'Offered', 'Rejected'];
 
-          new Chart(document.getElementById('careerApplicationChart'), {
-            type: 'pie',
-            data: {
-              labels: statuses,
-              datasets: [{
-                data: statuses.map(s =>
-                  applications.filter(a => a.status === s).length
-                )
-              }]
-            },
-            options: { responsive: true }
-          });
-
+          drawDashboardDonut(document.getElementById('careerApplicationChart'), statuses,
+            statuses.map(s => applications.filter(a => a.status === s).length));
           const summary = testData.subject_summary || {};
           const subjects = Object.keys(summary);
-
-          new Chart(document.getElementById('careerPerformanceChart'), {
-            type: 'bar',
-            data: {
-              labels: subjects,
-              datasets: [{
-                label: 'Average Score (%)',
-                data: subjects.map(s => summary[s].average_score || 0)
-              }]
-            },
-            options: { responsive: true }
-          });
-
-          new Chart(document.getElementById('careerActivityChart'), {
-            type: 'bar',
-            data: {
-              labels: ['Applications', 'Completed Tests', 'Interviews', 'Offers'],
-              datasets: [{
-                label: 'Activities',
-                data: [
-                  applications.length,
-                  testData.completed_tests || 0,
-                  applications.filter(a => a.status === 'Interview').length,
-                  applications.filter(a => a.status === 'Offered').length
-                ]
-              }]
-            },
-            options: { responsive: true }
-          });
+          drawDashboardBars(document.getElementById('careerPerformanceChart'), subjects,
+            subjects.map(s => Number(summary[s].average_score || 0)), 100, true);
+          drawDashboardBars(document.getElementById('careerActivityChart'),
+            ['Applications', 'Tests', 'Interviews', 'Offers'],
+            [applications.length, testData.completed_tests || 0,
+             applications.filter(a => a.status === 'Interview').length,
+             applications.filter(a => a.status === 'Offered').length], 10, false);
 
         } catch (error) {
           console.error('Career Dashboard Error:', error);

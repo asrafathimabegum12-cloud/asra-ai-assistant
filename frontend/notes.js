@@ -4,7 +4,7 @@ const notesList = document.getElementById('notesList');
 async function renderNotes() {
   const userId = getCurrentUserId();
   try {
-    const data = await apiFetch(`${API_BASE}/api/notes/${encodeURIComponent(userId)}`);
+    const data = await apiFetch(`${window.API_BASE}/api/notes/${encodeURIComponent(userId)}`);
     const notes = data.notes || [];
     if (!notes.length) {
       notesList.innerHTML = '<div class="empty-state">No notes saved yet.</div>';
@@ -32,7 +32,7 @@ async function renderNotes() {
         if (!note) return;
         if (button.dataset.action === 'delete') {
           try {
-            await apiFetch(`${API_BASE}/api/notes/${encodeURIComponent(userId)}/${encodeURIComponent(noteId)}`, { method: 'DELETE' });
+            await apiFetch(`${window.API_BASE}/api/notes/${encodeURIComponent(userId)}/${encodeURIComponent(noteId)}`, { method: 'DELETE' });
             await renderNotes();
           } catch (error) {
             alert(error.message || 'Unable to delete note.');
@@ -66,8 +66,8 @@ if (notesForm) {
       const noteId = notesForm.dataset.noteId || `note-${Date.now()}`;
       const method = notesForm.dataset.noteId ? 'PUT' : 'POST';
       const url = notesForm.dataset.noteId
-        ? `${API_BASE}/api/notes/${encodeURIComponent(userId)}/${encodeURIComponent(noteId)}`
-        : `${API_BASE}/api/notes/${encodeURIComponent(userId)}`;
+        ? `${window.API_BASE}/api/notes/${encodeURIComponent(userId)}/${encodeURIComponent(noteId)}`
+        : `${window.API_BASE}/api/notes/${encodeURIComponent(userId)}`;
 
       await apiFetch(url, {
         method,

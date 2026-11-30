@@ -316,7 +316,8 @@ console.log('Submit button found:', !!jobSubmit);
         jobSubmit.textContent = 'Finding roles...';
 
         try {
-          const response = await fetch('http://127.0.0.1:8018/api/jobs/recommendations', {
+          const apiBase = window.API_BASE || window.location.origin;
+          const response = await fetch(`${apiBase}/api/jobs/recommendations`, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',

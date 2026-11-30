@@ -6,7 +6,7 @@ const plannerCompletionText = document.getElementById('plannerCompletionText');
 async function renderStudyPlanner() {
   const userId = getCurrentUserId();
   try {
-    const data = await apiFetch(`${API_BASE}/api/study-planner/${encodeURIComponent(userId)}`);
+    const data = await apiFetch(`${window.API_BASE}/api/study-planner/${encodeURIComponent(userId)}`);
     const tasks = data.tasks || [];
     const percent = data.completion_percent || 0;
     plannerProgressFill.style.width = `${percent}%`;
@@ -36,7 +36,7 @@ async function renderStudyPlanner() {
         const taskId = event.target.dataset.taskId;
         const completed = event.target.checked;
         try {
-          await apiFetch(`${API_BASE}/api/study-planner/${encodeURIComponent(userId)}/${encodeURIComponent(taskId)}`, {
+          await apiFetch(`${window.API_BASE}/api/study-planner/${encodeURIComponent(userId)}/${encodeURIComponent(taskId)}`, {
             method: 'PATCH',
             body: JSON.stringify({ completed }),
           });
@@ -51,7 +51,7 @@ async function renderStudyPlanner() {
     studyTaskList.querySelectorAll('.delete-task').forEach((button) => {
       button.addEventListener('click', async () => {
         try {
-          await apiFetch(`${API_BASE}/api/study-planner/${encodeURIComponent(userId)}/${encodeURIComponent(button.dataset.taskId)}`, {
+          await apiFetch(`${window.API_BASE}/api/study-planner/${encodeURIComponent(userId)}/${encodeURIComponent(button.dataset.taskId)}`, {
             method: 'DELETE',
           });
           await renderStudyPlanner();
@@ -77,7 +77,7 @@ if (plannerForm) {
     if (!title) return;
 
     try {
-      await apiFetch(`${API_BASE}/api/study-planner/${encodeURIComponent(userId)}`, {
+      await apiFetch(`${window.API_BASE}/api/study-planner/${encodeURIComponent(userId)}`, {
         method: 'POST',
         body: JSON.stringify({
           task_id: `task-${Date.now()}`,

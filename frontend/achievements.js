@@ -32,11 +32,11 @@ async function renderAchievements() {
 
   try {
     const [achievementData, plannerData, testData, interviewData, notesData] = await Promise.all([
-      apiFetch(`${API_BASE}/api/achievements/${encodeURIComponent(userId)}`),
-      apiFetch(`${API_BASE}/api/study-planner/${encodeURIComponent(userId)}`),
-      apiFetch(`${API_BASE}/api/tests/performance/${encodeURIComponent(userId)}`),
-      apiFetch(`${API_BASE}/api/interviews/${encodeURIComponent(userId)}`),
-      apiFetch(`${API_BASE}/api/notes/${encodeURIComponent(userId)}`),
+      apiFetch(`${window.API_BASE}/api/achievements/${encodeURIComponent(userId)}`),
+      apiFetch(`${window.API_BASE}/api/study-planner/${encodeURIComponent(userId)}`),
+      apiFetch(`${window.API_BASE}/api/tests/performance/${encodeURIComponent(userId)}`),
+      apiFetch(`${window.API_BASE}/api/interviews/${encodeURIComponent(userId)}`),
+      apiFetch(`${window.API_BASE}/api/notes/${encodeURIComponent(userId)}`),
     ]);
 
     const earned = achievementData.achievements || [];

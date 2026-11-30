@@ -11,8 +11,8 @@ async function loadInterviewBank() {
     if (role) params.set('role', role);
     if (difficulty) params.set('difficulty', difficulty);
     const [data, progressResponse] = await Promise.all([
-      apiFetch(`${API_BASE}/api/interview-bank/questions?${params.toString()}`),
-      apiFetch(`${API_BASE}/api/interview-bank/${encodeURIComponent(userId)}`),
+      apiFetch(`${window.API_BASE}/api/interview-bank/questions?${params.toString()}`),
+      apiFetch(`${window.API_BASE}/api/interview-bank/${encodeURIComponent(userId)}`),
     ]);
     const questions = data.questions || [];
     const progressMap = {};
@@ -52,7 +52,7 @@ async function loadInterviewBank() {
         const currentlySaved = button.dataset.saved === 'true';
         const currentlyCompleted = button.dataset.completed === 'true';
         try {
-          await apiFetch(`${API_BASE}/api/interview-bank/${encodeURIComponent(userId)}/progress`, {
+          await apiFetch(`${window.API_BASE}/api/interview-bank/${encodeURIComponent(userId)}/progress`, {
             method: 'POST',
             body: JSON.stringify({
               user_id: userId,

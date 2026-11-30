@@ -1,0 +1,38 @@
+ASRA AI ASSISTANT - CONSOLIDATED UPDATE
+
+Included:
+- Shared API configuration for local (127.0.0.1:8018) and Render same-origin API calls.
+- Updated active frontend API calls to use the shared configuration.
+- Replaced Chart.js-dependent dashboard, performance and ATS charts with native canvas rendering.
+- Applied Midnight Indigo + Electric Violet theme overrides.
+- Added Render blueprint configuration and refreshed local Windows launcher.
+- Added a MongoDB health endpoint and Render health check.
+- Updated Motor/PyMongo versions and configured the system CA bundle for Atlas TLS connections.
+- Added support for Chrome private-network CORS preflight when the local frontend calls the loopback API.
+- Removed a hardcoded localhost resume-download URL so download links use the active host.
+- Removed malformed duplicate markup at the end of the onboarding page.
+- Added .gitignore and backend/.env.example.
+
+Security:
+- Real backend/.env is intentionally excluded.
+- backend/uploads/ and user resume files are intentionally excluded.
+- Python bytecode/cache and dated backup pages are intentionally excluded.
+
+Validation performed in this build environment:
+- Python source syntax compilation: passed.
+- Private-network CORS preflight behavior: passed in an isolated middleware test.
+- All active frontend JavaScript syntax checks: passed.
+- Inline JavaScript syntax checks in active HTML pages: passed.
+- All local script and stylesheet references in active HTML pages: resolved.
+- No hardcoded localhost:8018 API URL remains in active frontend source outside api-config.js.
+- No Chart.js CDN dependency remains in active frontend source.
+
+Not runtime-verified here:
+- Full FastAPI route execution and MongoDB Atlas persistence, because this environment cannot connect to the user's Atlas cluster or verify Render environment secrets.
+- Gemini tutoring, resume uploads, and live Render deployment require the user's configured secrets and service environment.
+
+Before deployment:
+1. Set MONGODB_URI and GEMINI_API_KEY in Render environment variables.
+2. Rotate any credentials that were present in the previously uploaded backend/.env file.
+3. Confirm MongoDB Atlas network access permits the Render service.
+4. Deploy and test the live health endpoint and every feature page.

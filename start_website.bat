@@ -1,24 +1,25 @@
-
 @echo off
-title Project1 Website Launcher
+setlocal
+cd /d "%~dp0"
+title Asra AI Assistant - Local Launcher
 
-cd /d "C:\Users\Admin\OneDrive\Desktop\project1"
-
-echo Closing old website servers if they are running...
+echo Closing old Asra servers on ports 5501 and 8018...
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$ports = @(5501,8018); foreach ($port in $ports) { Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique | ForEach-Object { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue } }"
-
 timeout /t 2 /nobreak >nul
 
-echo Starting backend...
-start "Project1 Backend" cmd /k "cd /d C:\Users\Admin\OneDrive\Desktop\project1 && .venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8018"
+if exist ".venv\Scripts\python.exe" (
+  set "PY=.venv\Scripts\python.exe"
+) else (
+  set "PY=py -3.13"
+)
 
+echo Starting FastAPI backend on http://127.0.0.1:8018 ...
+start "Asra Backend" cmd /k "%PY% -m uvicorn backend.main:app --host 127.0.0.1 --port 8018"
 timeout /t 3 /nobreak >nul
 
-echo Starting frontend...
-start "Project1 Frontend" cmd /k "cd /d C:\Users\Admin\OneDrive\Desktop\project1\frontend && ..\.venv\Scripts\python.exe -m http.server 5501"
-
+echo Starting frontend on http://localhost:5501 ...
+start "Asra Frontend" cmd /k "%PY% -m http.server 5501 --directory frontend"
 timeout /t 2 /nobreak >nul
-
 start "" "http://localhost:5501/"
-
-echo Website launcher finished. Keep the server windows open.
+echo Both servers started. Keep both server windows open.
+endlocal

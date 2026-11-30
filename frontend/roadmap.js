@@ -4,7 +4,7 @@ async function generateRoadmap() {
   const userId = getCurrentUserId();
 
   try {
-    const data = await apiFetch(`${API_BASE}/api/roadmaps/${encodeURIComponent(userId)}`);
+    const data = await apiFetch(`${window.API_BASE}/api/roadmaps/${encodeURIComponent(userId)}`);
     const existing = data.roadmaps || [];
     const latest = existing.find((item) => item.target_role === role) || null;
 
@@ -20,7 +20,7 @@ async function generateRoadmap() {
           { title: 'Publish your portfolio and review results', done: false },
         ],
       };
-      const generated = await apiFetch(`${API_BASE}/api/roadmaps/${encodeURIComponent(userId)}`, {
+      const generated = await apiFetch(`${window.API_BASE}/api/roadmaps/${encodeURIComponent(userId)}`, {
         method: 'POST',
         body: JSON.stringify(payload),
       });
@@ -71,7 +71,7 @@ function renderRoadmap(roadmap) {
         done: checkbox.checked,
       });
       try {
-        await apiFetch(`${API_BASE}/api/roadmaps/${encodeURIComponent(getCurrentUserId())}/milestones?${params.toString()}`, {
+        await apiFetch(`${window.API_BASE}/api/roadmaps/${encodeURIComponent(getCurrentUserId())}/milestones?${params.toString()}`, {
           method: 'PATCH',
         });
         await generateRoadmap();

@@ -210,7 +210,8 @@ if (form) {
       submitBtn.disabled = true;
       submitBtn.textContent = 'Submitting...';
 
-      const response = await fetch(`${window.API_BASE || window.location.origin}/api/users/profile`, {
+      const apiBase = window.API_BASE || window.location.origin;
+      const response = await fetch(`${apiBase}/api/users/profile`, {
         method: 'POST',
         body: formData
       });
