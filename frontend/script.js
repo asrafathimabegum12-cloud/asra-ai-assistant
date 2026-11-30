@@ -507,7 +507,8 @@ function renderPerformanceCharts(data) {
 
   async function loadPracticeData() {
     try {
-      const response = await fetch(`${window.API_BASE}/api/tests/questions`);
+     const apiBase = window.API_BASE || window.location.origin;
+const response = await fetch(`${apiBase}/api/tests/questions`);
       if (!response.ok) {
         throw new Error('Practice tests are unavailable.');
       }
