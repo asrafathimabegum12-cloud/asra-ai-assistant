@@ -1,6 +1,0 @@
-asrafathimabegum12_db_user
-KlfPOzEdGXJ9RW7U
-mongodb+srv://<db_username>:<db_password>@asraaicluster.fsiuxlz.mongodb.net/
-Asrafathima
-mongodb+srv://asrafathimabegum12_db_user:<db_password>@asraaicluster.fsiuxlz.mongodb.net/
-https://asra-ai-assistant.onrender.com

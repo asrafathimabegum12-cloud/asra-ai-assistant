@@ -21,3 +21,14 @@ uploads/
 .idea/
 .DS_Store
 Thumbs.db
+
+.asra_one_click_backup_*/
+.asra_repair_backup_*/
+
+ASRA_ONE_CLICK_REPAIR.py
+FIX_ASRA_API_CONFIG.bat
+FIX_ASRA_API_CONFIG.py
+RUN_ASRA_REPAIR.bat
+repair_asra_project.py
+asra-project.zip
+asrafathimabegum12_db_user.txt
