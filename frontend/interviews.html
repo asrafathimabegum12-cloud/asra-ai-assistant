@@ -2,7 +2,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <script src="api-config.js"></script>
   <meta charset="UTF-8">
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Mock Interviews | Asra's AI Assistant</title>
   <link rel="stylesheet" href="styles.css">
@@ -334,7 +336,7 @@ async function saveInterviewResults(score) {
   $("result-status").textContent = "Saving interview results...";
 
   try {
-    const response = await fetch("http://127.0.0.1:8018/api/interviews", {
+    const response = await fetch(`${window.API_BASE || window.location.origin}/api/interviews`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json"
@@ -385,7 +387,7 @@ async function loadInterviewHistory() {
 
   try {
     const response = await fetch(
-      `http://127.0.0.1:8018/api/interviews/${encodeURIComponent(userId)}`
+      `${window.API_BASE || window.location.origin}/api/interviews/${encodeURIComponent(userId)}`
     );
 
     const data = await response.json();
