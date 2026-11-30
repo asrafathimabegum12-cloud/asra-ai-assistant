@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
   <head>
-    <script src="api-config.js"></script>
+   <script src="./api-config.js?v=2"></script>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -51,6 +51,7 @@
             <div class="resume-upload-box">
               <label for="resume-file" class="upload-box resume-upload-label">
                 <input id="resume-file" name="file" type="file" accept=".pdf,.doc,.docx" required />
+                <span id="selected-resume-name">No file selected</span>
                 <span class="upload-title">Upload your resume</span>
                 <span class="upload-subtitle">PDF or DOCX only â€¢ up to 5 MB</span>
               </label>
@@ -101,6 +102,10 @@
     <script>
       const resumeForm = document.getElementById('resume-form');
       const resumeFile = document.getElementById('resume-file');
+      resumeFile.addEventListener('change', () => {
+  document.getElementById('selected-resume-name').textContent =
+    resumeFile.files[0]?.name || 'No file selected';
+});
       const resumeError = document.getElementById('resume-error');
       const resumeSubmit = document.getElementById('resume-submit');
       const resultsSection = document.getElementById('resume-results');
