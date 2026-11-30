@@ -1,4 +1,4 @@
-const API_BASE = 'http://127.0.0.1:8018';
+
 const profilesContainer = document.getElementById('profilesContainer');
 const loadingState = document.getElementById('loadingState');
 const errorState = document.getElementById('errorState');
@@ -225,7 +225,8 @@ async function fetchProfiles() {
   hideError();
 
   try {
-    const response = await fetch(`${API_BASE}/api/users`);
+    const apiBase = window.API_BASE || ((window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') ? 'http://127.0.0.1:8018' : window.location.origin);
+const response = await fetch(`${apiBase}/api/users`);
     const result = await response.json();
 
     if (!response.ok) {
