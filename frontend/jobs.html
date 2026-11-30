@@ -1,7 +1,9 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
   <head>
+    <script src="api-config.js"></script>
     <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Job Recommendations | Asra's AI Assistant</title>
     <link rel="stylesheet" href="styles.css" />
@@ -319,7 +321,7 @@ console.log('Submit button found:', !!jobSubmit);
         jobSubmit.textContent = 'Finding roles...';
 
         try {
-          const response = await fetch('http://127.0.0.1:8018/api/jobs/recommendations', {
+          const response = await fetch(`${window.API_BASE}/api/jobs/recommendations`, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -445,7 +447,7 @@ async function loadApplications() {
 
   try {
     const response = await fetch(
-      `http://127.0.0.1:8018/api/job-applications/${encodeURIComponent(userId)}`
+      `${window.API_BASE}/api/job-applications/${encodeURIComponent(userId)}`
     );
 
     const data = await response.json();
@@ -538,7 +540,7 @@ Object.entries(counts).forEach(([label, count]) => {
 
         try {
           const response = await fetch(
-            "http://127.0.0.1:8018/api/job-applications/status",
+            `${window.API_BASE}/api/job-applications/status`,
             {
               method: "PATCH",
               headers: { "Content-Type": "application/json" },
@@ -615,7 +617,7 @@ applicationForm.addEventListener("submit", async (event) => {
   applicationMessage.textContent = "Saving application...";
 
   try {
-    const response = await fetch("http://127.0.0.1:8018/api/job-applications", {
+    const response = await fetch(`${window.API_BASE}/api/job-applications`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload)
@@ -664,7 +666,7 @@ document.addEventListener("click", async (event) => {
 
   try {
     const response = await fetch(
-      "http://127.0.0.1:8018/api/job-applications",
+      `${window.API_BASE}/api/job-applications`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
