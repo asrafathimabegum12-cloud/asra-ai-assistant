@@ -176,7 +176,8 @@
         resumeSubmit.textContent = 'Analyzing...';
 
         try {
-          const response = await fetch(`${window.API_BASE}/api/resume/analyze`, {
+          const apiBase = window.API_BASE || window.location.origin;
+const response = await fetch(`${apiBase}/api/resume/analyze`, {
             method: 'POST',
             body: formData,
           });
