@@ -48,5 +48,9 @@ Asra's AI Assistant is a full-stack web application designed to help students im
 
 ## 👩‍💻 Developer
 
-**Asra Fathima**
+Masula Asra Fathima 
+
+🌐 GitHub Profile: https://github.com/asrafathimabegum12-cloud
+
+💻 Project Repository:https://github.com/asrafathimabegum12-cloud/asra-ai-assistant
 
