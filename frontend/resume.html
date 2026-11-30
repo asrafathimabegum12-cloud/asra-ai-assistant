@@ -1,7 +1,9 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
   <head>
+    <script src="api-config.js"></script>
     <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Resume Analyzer | Asra's AI Assistant</title>
     <link rel="stylesheet" href="styles.css" />
@@ -174,7 +176,7 @@
         resumeSubmit.textContent = 'Analyzing...';
 
         try {
-          const response = await fetch('http://127.0.0.1:8018/api/resume/analyze', {
+          const response = await fetch(`${window.API_BASE}/api/resume/analyze`, {
             method: 'POST',
             body: formData,
           });
